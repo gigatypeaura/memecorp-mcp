@@ -2,6 +2,8 @@
 
 ## 0.1.3 (unreleased)
 
+First release after 0.1.1. It includes everything listed under 0.1.2, which was never published to npm.
+
 ### Security
 - **zod ^4.6.6** (was ^3.25.0). Fixes GHSA-mrhx-c7xc-m3w5 / CVE-2023-54404 (memory exhaustion validating oversized constrained collections; zod < 4.6.6, no 3.x fix). `@modelcontextprotocol/sdk` floor raised to ^1.32.2, which accepts zod ^3.25 || ^4.0.
 - **Input caps everywhere.** Every string input now has an explicit `.max()` (uuid 36, image/video URL 500, handle 24) so oversized arguments are rejected before deeper validation. There are no array inputs; the server-level `maxToolInputElements: 1000` remains.
@@ -13,7 +15,7 @@
 - Default API base is the host currently published on memecorp.us: `https://vtapmbkysutpwzdyxhwl.supabase.co/functions/v1`. The previous Supabase host does not resolve, so the server could not reach the live API.
 - Lockfile transitive dependencies updated with `npm audit fix` (direct dependency ranges unchanged). `npm audit` reports no vulnerabilities.
 
-## 0.1.2 (unreleased)
+## 0.1.2 (never published; shipped in 0.1.3)
 
 ### Security
 - **Removed tip-address changes from MCP.** `memecorp_set_profile` no longer accepts `tip_address`. It is rejected if passed, so a prompt-injected model can't redirect DOGE tips. The owner sets the tip address on memecorp.us.
