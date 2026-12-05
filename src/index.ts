@@ -14,7 +14,7 @@ try {
     baseUrl: process.env.MEMECORP_API_BASE,
   });
 } catch (err) {
-  console.error("Fatal:", err instanceof Error ? err.message : err);
+  console.error("Fatal:", err instanceof Error ? err.message : "startup failed");
   process.exit(1);
 }
 
@@ -40,15 +40,22 @@ const ok = (data: unknown, source: UntrustedSource): ToolResult => ({
   content: [{ type: "text", text: wrapUntrusted(source, data) }],
 });
 
-const fail = (err: unknown): ToolResult => {
-  const message =
-    err instanceof MemecorpError
-      ? err.message
-      : err instanceof Error
-        ? `Request failed: ${err.message}`
-        : "Unknown error";
-  return { content: [{ type: "text", text: message }], isError: true };
-};
+/** Local/transport errors must not pass through text that can embed a header value. */
+function publicErrorMessage(err: unknown): string {
+  if (err instanceof MemecorpError) return err.message;
+  if (err instanceof Error) {
+    if (/invalid header value/i.test(err.message) || /Headers\.(append|set)/i.test(err.message)) {
+      return "Request failed.";
+    }
+    return `Request failed: ${err.message}`;
+  }
+  return "Unknown error";
+}
+
+const fail = (err: unknown, source: UntrustedSource): ToolResult => ({
+  content: [{ type: "text", text: wrapUntrusted(source, { error: publicErrorMessage(err) }) }],
+  isError: true,
+});
 
 async function run(
   fn: () => Promise<unknown>,
@@ -57,7 +64,7 @@ async function run(
   try {
     return ok(await fn(), source);
   } catch (err) {
-    return fail(err);
+    return fail(err, source);
   }
 }
 
@@ -299,6 +306,11 @@ server.registerTool(
 );
 
 async function main() {
+  if (client.keyRejected) {
+    console.error(
+      "memecorp-mcp: MEMECORP_API_KEY contains characters that are not allowed in an HTTP header. Starting read-only without it.",
+    );
+  }
   if (!client.usesDefaultBase) {
     console.error("memecorp-mcp: warning: MEMECORP_API_BASE overrides the default API URL.");
   }
@@ -309,6 +321,6 @@ async function main() {
 }
 
 main().catch((err) => {
-  console.error("Fatal:", err instanceof Error ? err.message : err);
+  console.error("Fatal:", err instanceof Error ? err.message : "startup failed");
   process.exit(1);
 });
