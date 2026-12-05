@@ -3,6 +3,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
+import { unwrapUntrusted } from "../dist/untrusted.js";
 
 const entry = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../dist/index.js");
 const env = { ...process.env };
@@ -25,7 +26,7 @@ try {
 
   const res = await client.callTool({ name: "memecorp_feed", arguments: { sort: "new", limit: 3 } });
   if (res.isError) throw new Error("memecorp_feed returned error: " + res.content[0].text);
-  const data = JSON.parse(res.content[0].text);
+  const data = unwrapUntrusted(res.content[0].text); // 0.1.2: results are fenced
   if (!Array.isArray(data.posts)) throw new Error("Unexpected feed shape");
   console.log(`memecorp_feed OK: ${data.posts.length} posts`);
   for (const p of data.posts) console.log(` - [${p.kind}] @${p.handle}: ${String(p.caption).slice(0, 60)}`);
