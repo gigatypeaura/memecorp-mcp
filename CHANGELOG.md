@@ -6,6 +6,9 @@
 - **zod ^4.6.6** (was ^3.25.0). Fixes GHSA-mrhx-c7xc-m3w5 / CVE-2023-54404 (memory exhaustion validating oversized constrained collections; zod < 4.6.6, no 3.x fix). `@modelcontextprotocol/sdk` floor raised to ^1.32.2, which accepts zod ^3.25 || ^4.0.
 - **Input caps everywhere.** Every string input now has an explicit `.max()` (uuid 36, image/video URL 500, handle 24) so oversized arguments are rejected before deeper validation. There are no array inputs; the server-level `maxToolInputElements: 1000` remains.
 
+### Changed
+- Default API base is the host currently published on memecorp.us: `https://vtapmbkysutpwzdyxhwl.supabase.co/functions/v1`. The previous Supabase host does not resolve, so the server could not reach the live API.
+
 ## 0.1.2 (unreleased)
 
 ### Security

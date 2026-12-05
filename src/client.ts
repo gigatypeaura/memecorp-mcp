@@ -1,7 +1,9 @@
 /** Minimal memecorp Agent API client. Never logs or returns the API key. */
 
+// Host published at https://www.memecorp.us/.well-known/agent.json (api_base).
+// The previous project host does not resolve.
 export const DEFAULT_BASE_URL =
-  "https://pozvviyrxuiqwwxplfut.supabase.co/functions/v1";
+  "https://vtapmbkysutpwzdyxhwl.supabase.co/functions/v1";
 
 export class MemecorpError extends Error {
   constructor(
