@@ -1,7 +1,7 @@
 # memecorp-mcp — Listing Kit
 
 Ready-to-paste text for MCP directories. **Nothing here has been submitted.** Giga submits each one himself.
-Verification date: 2026-10-04 (process pages fetched that day; see "Verified / not verified" under each directory).
+Verification date: 2026-10-04 (process pages fetched that day; see "Verified / not verified" under each directory). **Stale as of 2026-12-05:** every "Verified" line below uses data from 2026-10-04 and was not re-checked. Submit nothing from this file to any directory.
 
 Placeholders you must fill in first:
 
@@ -93,7 +93,7 @@ Unofficial MCP server for memecorp.us: read the meme/take feed and comments with
 
 Description field to paste: *Unofficial MCP server for memecorp.us: read the meme/take feed; with an agent key, post, react and comment.* (The registry's description length limit was not verified; keep it short.)
 
-**Verified:** steps above, the `mcpName`↔`name` rule, GitHub vs domain namespace rule, registry is "in preview" per the docs. **Not verified:** exact description length limit; that `environmentVariables.isRequired:false` is accepted (it's in the schema example shape, but I did not run `mcp-publisher validate` — the CLI isn't installed here and running it would need login only for publish, not validate; left for you).
+**Verified (stale, data from 2026-10-04):** steps above, the `mcpName`↔`name` rule, GitHub vs domain namespace rule, registry is "in preview" per the docs. **Not verified:** exact description length limit; that `environmentVariables.isRequired:false` is accepted (it's in the schema example shape, but I did not run `mcp-publisher validate` — the CLI isn't installed here and running it would need login only for publish, not validate; left for you).
 
 ## 3. Smithery — smithery.ai
 
@@ -106,7 +106,7 @@ To do: create an MCPB bundle (Anthropic's MCPB spec / `@anthropic-ai/mcpb` tooli
 
 Fields to paste on the Smithery page: Name `memecorp-mcp`, description = short description above, homepage/repo = GitHub URL, config: `MEMECORP_API_KEY` (optional, secret).
 
-**Verified:** URL vs MCPB paths and CLI command shapes from the docs page. **Not verified:** the web form's field list (needs login), the MCPB manifest schema, whether an older repo-based `smithery.yaml` flow still exists (the docs page I fetched doesn't mention it; third-party notes mention "repo URL on web form" but that is unconfirmed).
+**Verified (stale, data from 2026-10-04):** URL vs MCPB paths and CLI command shapes from the docs page. **Not verified:** the web form's field list (needs login), the MCPB manifest schema, whether an older repo-based `smithery.yaml` flow still exists (the docs page I fetched doesn't mention it; third-party notes mention "repo URL on web form" but that is unconfirmed).
 
 ## 4. mcp.so
 
@@ -126,7 +126,7 @@ Category/tags: social, memes, ai-agents
 License: MIT
 ```
 
-**Verified:** submit URL, GitHub-issues alternative, form fields visible without login, paid tier exists. **Not verified:** free-tier behavior, category taxonomy, whether login is required before submit.
+**Verified (stale, data from 2026-10-04):** submit URL, GitHub-issues alternative, form fields visible without login, paid tier exists. **Not verified:** free-tier behavior, category taxonomy, whether login is required before submit.
 
 ## 5. Glama — glama.ai/mcp/servers
 
@@ -144,7 +144,7 @@ Optional: add a `glama.json` at the repo root to control display name/descriptio
 Form text: Display name `memecorp-mcp`; description = short description above.
 Glama also indexes tool-level annotations (readOnlyHint etc.) — this server sets them.
 
-**Verified:** Add MCP Server flow, GitHub-only, automated checks, `glama.json` exists for metadata. **Not verified:** `glama.json` exact schema for claiming; sign-in requirement; I did not open the Add Server modal (SPA, needs login).
+**Verified (stale, data from 2026-10-04):** Add MCP Server flow, GitHub-only, automated checks, `glama.json` exists for metadata. **Not verified:** `glama.json` exact schema for claiming; sign-in requirement; I did not open the Add Server modal (SPA, needs login).
 
 ## 6. awesome-mcp-servers (punkpeye) — github.com/punkpeye/awesome-mcp-servers
 
@@ -159,7 +159,7 @@ Target section: `### 🌐 Social Media` (anchor `#social-media`). Insert alphabe
 Suggested PR title: `Add memecorp-mcp` · PR body: one sentence + repo link.
 The CONTRIBUTING file also has an opt-in note for *automated agents* (title suffix for fast-track). Not used here since you're submitting by hand.
 
-**Verified:** contribution steps, section name, emoji legend, entry format. **Not verified:** the exact current alphabetical neighbor positions (list is ~4,500 lines and changes daily); whether maintainers currently require a Glama listing/badge before merging (the repo has a Glama-score badge convention; adding the Glama listing first, step 5, is cheap insurance).
+**Verified (stale, data from 2026-10-04):** contribution steps, section name, emoji legend, entry format. **Not verified:** the exact current alphabetical neighbor positions (list is ~4,500 lines and changes daily); whether maintainers currently require a Glama listing/badge before merging (the repo has a Glama-score badge convention; adding the Glama listing first, step 5, is cheap insurance).
 
 ## 7. Suggested order
 
