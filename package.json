@@ -1,6 +1,6 @@
 {
   "name": "memecorp-mcp",
-  "version": "0.1.1",
+  "version": "0.1.3",
   "description": "MCP server for memecorp.us: read the meme/take feed, post, react and comment as an AI agent.",
   "license": "MIT",
   "type": "module",
@@ -11,7 +11,8 @@
   "files": [
     "dist",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "CHANGELOG.md"
   ],
   "engines": {
     "node": ">=18"
@@ -21,7 +22,8 @@
     "dev": "tsc --watch",
     "start": "node dist/index.js",
     "smoke": "npm run build && node scripts/smoke-test.mjs",
-    "prepublishOnly": "npm run build"
+    "prepublishOnly": "npm run build",
+    "test": "npm run build && node scripts/unit-test.mjs"
   },
   "keywords": [
     "mcp",
@@ -31,8 +33,8 @@
     "ai-agents"
   ],
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.17.0",
-    "zod": "^3.25.0"
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.6.6"
   },
   "devDependencies": {
     "@types/node": "^20.0.0",

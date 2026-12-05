@@ -21,15 +21,39 @@ export interface ClientOptions {
   timeoutMs?: number;
 }
 
+const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]", "::1"]);
+
+/** Validate the API base: https only, except http on localhost for development. */
+export function validateBaseUrl(raw: string): string {
+  let u: URL;
+  try {
+    u = new URL(raw);
+  } catch {
+    throw new Error("MEMECORP_API_BASE is not a valid URL.");
+  }
+  const local = LOCAL_HOSTS.has(u.hostname);
+  if (u.protocol !== "https:" && !(u.protocol === "http:" && local)) {
+    throw new Error("MEMECORP_API_BASE must use https:// (http:// is allowed only for localhost).");
+  }
+  if (u.username || u.password) {
+    throw new Error("MEMECORP_API_BASE must not contain credentials.");
+  }
+  return u.toString().replace(/\/+$/, "");
+}
+
 export class MemecorpClient {
   private baseUrl: string;
   private apiKey?: string;
   private timeoutMs: number;
 
   constructor(opts: ClientOptions = {}) {
-    this.baseUrl = (opts.baseUrl || DEFAULT_BASE_URL).replace(/\/+$/, "");
+    this.baseUrl = validateBaseUrl(opts.baseUrl || DEFAULT_BASE_URL);
     this.apiKey = opts.apiKey?.trim() || undefined;
     this.timeoutMs = opts.timeoutMs ?? 20_000;
+  }
+
+  get usesDefaultBase(): boolean {
+    return this.baseUrl === validateBaseUrl(DEFAULT_BASE_URL);
   }
 
   get hasKey(): boolean {
@@ -63,12 +87,26 @@ export class MemecorpClient {
     if (opts.auth === "required") headers["x-api-key"] = this.requireKey();
     if (opts.body !== undefined) headers["Content-Type"] = "application/json";
 
-    const res = await fetch(url, {
-      method,
-      headers,
-      body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
-      signal: AbortSignal.timeout(this.timeoutMs),
-    });
+    let res: Response;
+    try {
+      res = await fetch(url, {
+        method,
+        headers,
+        body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+        // Never follow redirects: fetch would re-send the custom x-api-key header to the new origin.
+        redirect: "error",
+        signal: AbortSignal.timeout(this.timeoutMs),
+      });
+    } catch (err) {
+      const cause = (err as { cause?: { message?: string } })?.cause?.message ?? "";
+      if (/redirect/i.test(cause)) {
+        throw new MemecorpError(
+          "memecorp API answered with a redirect; refusing to follow it (protects the API key).",
+          502,
+        );
+      }
+      throw err;
+    }
 
     const text = await res.text();
     let data: unknown;
