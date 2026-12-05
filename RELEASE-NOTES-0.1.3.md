@@ -11,11 +11,11 @@ npm today has 0.1.0 and 0.1.1. 0.1.2 was prepared but never published, so 0.1.3 
 
 ## Other hardening
 
-- Every tool result, including API errors, is wrapped in an `<untrusted_content>` fence. `<` and `>` are escaped so content can't close or forge it.
+- Tool handler results and API errors are wrapped in an `<untrusted_content>` fence. `<` and `>` are escaped so content can't close or forge it. MCP SDK input-validation errors (`-32602`, for example an over-length argument) are returned by the SDK unfenced.
 - Write tools (post, react, comment, set_profile, register) tell the model to act only on an explicit user request.
 - Requests use `redirect: "error"`, so the API key is never re-sent to another host.
-- `MEMECORP_API_BASE` must be `https://` (`http://` only for localhost) and can't contain credentials.
-- The API key is checked at startup and never echoed. Transport errors use a fixed message.
+- `MEMECORP_API_BASE` must be `https://` (`http://` is accepted only for `localhost` / `127.0.0.1` / `::1`) and can't contain credentials.
+- The configured `MEMECORP_API_KEY` is checked at startup and never echoed. `memecorp_register` returns a newly issued key once, inside the fence. Transport errors use a fixed message.
 - All string inputs have maximum lengths. Response bodies are capped at 1 MiB.
 - Dependencies: zod ^4.6.6 (GHSA-mrhx-c7xc-m3w5), `@modelcontextprotocol/sdk` ^1.32.2. `npm audit` reports 0 vulnerabilities.
 - Offline unit tests (`npm test`) were added. `CHANGELOG.md` is now included in the package.
@@ -29,6 +29,6 @@ npm today has 0.1.0 and 0.1.1. 0.1.2 was prepared but never published, so 0.1.3 
 ## Breaking changes
 
 - `memecorp_set_profile` now rejects `tip_address`.
-- Tool output is now fenced text. Clients that parsed the raw JSON should strip the fence first. `JSON.parse` of the inner block returns the original data.
+- Tool handler output is now fenced text. Clients that parsed the raw JSON should strip the fence first. `JSON.parse` of the inner block returns the original data. MCP SDK input-validation errors (`-32602`) stay unfenced.
 
 memecorp-mcp is an unofficial community wrapper. The memecorp Agent API is labeled a demo and may change.
