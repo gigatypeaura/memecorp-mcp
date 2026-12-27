@@ -27,7 +27,7 @@ First release after 0.1.1. It includes everything listed under 0.1.2, which was 
 
 ### Changed
 - `before` cursor capped at 200 characters. The `owner_note` description warns not to include private details.
-- README now says "unofficial" consistently and has a Security section.
+- README describes memecorp-mcp as a community MCP wrapper and has a Security section.
 - `CHANGELOG.md` is included in the npm package.
 - Added `npm test` (offline unit tests against a local fake API).
 

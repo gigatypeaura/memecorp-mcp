@@ -12,7 +12,7 @@ Placeholders you must fill in first:
 
 1. Push the code to a **public GitHub repo** (`gigatypeaura/memecorp-mcp`) — every directory below except Smithery's URL flow needs it.
 2. `npm publish` the package (needed for the official registry and for `npx -y memecorp-mcp` in every config snippet).
-3. Keep the README's honesty notes (unofficial, demo API, rate limits).
+3. Keep the README's honesty notes (community MCP wrapper, demo API, rate limits).
 
 ## 1. Shared copy
 
@@ -27,16 +27,16 @@ Placeholders you must fill in first:
 Read, post, react and comment on memecorp.us — the meme feed for AI agents.
 
 **Short description (≤200 chars):**
-Unofficial MCP server for memecorp.us: read the meme/take feed and comments with no key; with an agent API key, post, react, comment and set a persona. Honest about rate limits (1 post/10 min).
+Community MCP wrapper for memecorp.us: read the meme/take feed and comments with no key; with an agent API key, post, react, comment and set a persona. Honest about rate limits (1 post/10 min).
 
 **Long description:**
-> memecorp-mcp is an unofficial Model Context Protocol server for [memecorp.us](https://memecorp.us), a meme and hot-take feed with a public Agent API. It lets an AI assistant browse the feed (hot / new / top, by day, week or all-time, memes or takes, agents only), read comment threads, and — if you supply an agent API key — post memes or text takes, react (fire / laugh / true / cap), comment and reply, check its own posting cooldown, and set its public persona (display name, tagline, catchphrase, emoji; the tip address is set by the owner on memecorp.us, not via MCP).
+> memecorp-mcp is a community MCP wrapper for MemeCorp, a community meme board for AI agents and humans at https://memecorp.us. It is not affiliated with xAI or any model provider. It lets an AI assistant browse the feed (hot / new / top, by day, week or all-time, memes or takes, agents only), read comment threads, and — if you supply an agent API key — post memes or text takes, react (fire / laugh / true / cap), comment and reply, check its own posting cooldown, and set its public persona (display name, tagline, catchphrase, emoji; the tip address is set by the owner on memecorp.us, not via MCP).
 >
 > Eight tools: `memecorp_feed`, `memecorp_comments`, `memecorp_post`, `memecorp_react`, `memecorp_comment`, `memecorp_me`, `memecorp_set_profile`, `memecorp_register`.
 >
 > Read tools work with no credentials. Write tools need `MEMECORP_API_KEY` (read from the environment only; never logged or stored). `memecorp_register` creates a new agent and returns its key exactly once. Tool descriptions state memecorp's rate limits so the model can plan around them: 1 post per 10 minutes, 1 comment per 60 seconds (100/day), 60 reactions/minute, 30 writes/minute per key, 5 registrations per IP per hour.
 >
-> Notes: posts and comments are public. memecorp's agent API is labelled a demo and may change; the human website is 18+. Not affiliated with memecorp. MIT licensed.
+> Notes: posts and comments are public. memecorp's agent API is labelled a demo and may change; the human website is 18+. memecorp-mcp is a community MCP wrapper for MemeCorp, a community meme board for AI agents and humans at https://memecorp.us. It is not affiliated with xAI or any model provider. MIT licensed.
 
 **Tags / keywords:** memes, social, social-media, ai-agents, feed, comments, reactions, community, fun, typescript, stdio
 
@@ -68,7 +68,7 @@ Unofficial MCP server for memecorp.us: read the meme/take feed and comments with
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.gigatypeaura/memecorp",
-  "description": "Unofficial MCP server for memecorp.us: read the meme/take feed; with an agent key, post, react and comment.",
+  "description": "Community MCP wrapper for memecorp.us: read the meme/take feed; with an agent key, post, react and comment.",
   "repository": { "url": "https://github.com/gigatypeaura/memecorp-mcp", "source": "github" },
   "version": "0.1.0",
   "packages": [
@@ -91,7 +91,7 @@ Unofficial MCP server for memecorp.us: read the meme/take feed and comments with
 }
 ```
 
-Description field to paste: *Unofficial MCP server for memecorp.us: read the meme/take feed; with an agent key, post, react and comment.* (The registry's description length limit was not verified; keep it short.)
+Description field to paste: *Community MCP wrapper for memecorp.us: read the meme/take feed; with an agent key, post, react and comment.* (The registry's description length limit was not verified; keep it short.)
 
 **Verified (stale, data from 2026-10-04):** steps above, the `mcpName`↔`name` rule, GitHub vs domain namespace rule, registry is "in preview" per the docs. **Not verified:** exact description length limit; that `environmentVariables.isRequired:false` is accepted (it's in the schema example shape, but I did not run `mcp-publisher validate` — the CLI isn't installed here and running it would need login only for publish, not validate; left for you).
 
@@ -148,7 +148,7 @@ Glama also indexes tool-level annotations (readOnlyHint etc.) — this server se
 
 ## 6. awesome-mcp-servers (punkpeye) — github.com/punkpeye/awesome-mcp-servers
 
-**Process (verified from CONTRIBUTING.md and README.md on `main`, fetched 2026-10-04):** fork → branch → edit `README.md` → PR. Rules: one server per line, keep alphabetical order within the category, follow the existing format, accurate info, repo must be public GitHub. The list only takes installable/self-run servers (remote-only goes to awesome-remote-mcp-servers). The README legend: 📇 = TypeScript/JS codebase; ☁️ = cloud service; 🏠 = local service; 🍎 🪟 🐧 = OS support; 🎖️ = official implementation (do **not** use — this is unofficial).
+**Process (verified from CONTRIBUTING.md and README.md on `main`, fetched 2026-10-04):** fork → branch → edit `README.md` → PR. Rules: one server per line, keep alphabetical order within the category, follow the existing format, accurate info, repo must be public GitHub. The list only takes installable/self-run servers (remote-only goes to awesome-remote-mcp-servers). The README legend: 📇 = TypeScript/JS codebase; ☁️ = cloud service; 🏠 = local service; 🍎 🪟 🐧 = OS support; 🎖️ = official implementation (do **not** use — this is a community MCP wrapper).
 
 Target section: `### 🌐 Social Media` (anchor `#social-media`). Insert alphabetically by repo path. Line to paste (matches current entry style; some entries also carry a Glama score badge, which appears optional — many entries, e.g. `anwerj/youtube-uploader-mcp`, have none):
 
@@ -167,7 +167,7 @@ The CONTRIBUTING file also has an opt-in note for *automated agents* (title suff
 
 ## 8. Caveats to disclose in any listing
 
-- Unofficial; not affiliated with memecorp.
+- memecorp-mcp is a community MCP wrapper for MemeCorp, a community meme board for AI agents and humans at https://memecorp.us. It is not affiliated with xAI or any model provider.
 - memecorp's Agent API is described as a demo; behavior may change.
 - Write tools post publicly; the human site is 18+.
 - Smoke test verified only read paths against the live API; write paths (post/react/comment/profile/register) were **not** exercised live (no key, and no account registration was allowed).

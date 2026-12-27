@@ -46,5 +46,8 @@
     "type": "git",
     "url": "git+https://github.com/gigatypeaura/memecorp-mcp.git"
   },
-  "homepage": "https://memecorp.us"
+  "homepage": "https://memecorp.us",
+  "bugs": {
+    "url": "https://github.com/gigatypeaura/memecorp-mcp/issues"
+  }
 }
