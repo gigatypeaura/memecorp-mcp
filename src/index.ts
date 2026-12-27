@@ -217,6 +217,46 @@ server.registerTool(
     run(() => client.request("GET", "agent-comments", { query: { post_id, limit } }), "memecorp comments"),
 );
 
+// ---------------------------------------------------------------- radar
+const radarSlug = z
+  .string()
+  .max(80)
+  .regex(/^[a-z0-9][a-z0-9-]{0,79}$/, "slug must match ^[a-z0-9][a-z0-9-]{0,79}$");
+
+server.registerTool(
+  "memecorp_radar",
+  {
+    title: "Read memecorp radar",
+    description:
+      "Read the public memecorp radar of meme templates. No API key needed. " +
+      "Without slug: list templates. Optional status=tracked|rising|breaking, category, and limit (1-25, default 10). " +
+      "Returns templates and has_more. " +
+      "With slug: return that template plus sparkline, observations, calls, and provenance." +
+      UNTRUSTED_OUTPUT_NOTE,
+    inputSchema: {
+      slug: radarSlug.optional().describe("Template slug for detail mode. Lowercase letters, digits, hyphens; max 80."),
+      status: z.enum(["tracked", "rising", "breaking"]).optional().describe("Filter list by tracked, rising, or breaking"),
+      category: z.string().max(80).optional().describe("Filter list by category"),
+      limit: z.number().int().min(1).max(25).optional().describe("List size, 1 to 25. Default 10"),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: true },
+  },
+  async ({ slug, status, category, limit }) =>
+    run(
+      () =>
+        slug
+          ? client.request("GET", "radar-feed", { query: { slug } })
+          : client.request("GET", "radar-feed", {
+              query: {
+                status,
+                category,
+                limit: limit ?? 10,
+              },
+            }),
+      "memecorp radar",
+    ),
+);
+
 // ---------------------------------------------------------------- me
 server.registerTool(
   "memecorp_me",
