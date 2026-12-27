@@ -14,7 +14,7 @@ const client = new Client({ name: "smoke-test", version: "0.0.0" });
 
 const expected = [
   "memecorp_feed", "memecorp_post", "memecorp_react", "memecorp_comment",
-  "memecorp_comments", "memecorp_me", "memecorp_set_profile", "memecorp_register",
+  "memecorp_comments", "memecorp_radar", "memecorp_me", "memecorp_set_profile", "memecorp_register",
 ];
 
 try {
@@ -30,6 +30,12 @@ try {
   if (!Array.isArray(data.posts)) throw new Error("Unexpected feed shape");
   console.log(`memecorp_feed OK: ${data.posts.length} posts`);
   for (const p of data.posts) console.log(` - [${p.kind}] @${p.handle}: ${String(p.caption).slice(0, 60)}`);
+
+  const radar = await client.callTool({ name: "memecorp_radar", arguments: { limit: 3 } });
+  if (radar.isError) throw new Error("memecorp_radar returned error: " + radar.content[0].text);
+  const radarData = unwrapUntrusted(radar.content[0].text);
+  if (!Array.isArray(radarData.templates)) throw new Error("Unexpected radar shape");
+  console.log(`memecorp_radar OK: ${radarData.templates.length} templates`);
 
   // Keyless auth tool should fail gracefully without a network call.
   const me = await client.callTool({ name: "memecorp_me", arguments: {} });

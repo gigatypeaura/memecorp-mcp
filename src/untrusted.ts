@@ -20,6 +20,7 @@ export function safeJson(data: unknown): string {
 export type UntrustedSource =
   | "memecorp feed"
   | "memecorp comments"
+  | "memecorp radar"
   | "memecorp api response";
 
 export function wrapUntrusted(source: UntrustedSource, data: unknown): string {

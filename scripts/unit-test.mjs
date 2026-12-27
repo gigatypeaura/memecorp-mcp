@@ -42,6 +42,16 @@ await test("wrapUntrusted neutralizes closing/forged markers and round-trips", (
   assert.deepEqual(unwrapUntrusted(out), data);
 });
 
+await test("wrapUntrusted radar source uses the same fence and round-trips", () => {
+  const data = { templates: [{ title: EVIL, slug: "cl-4f31ce4001" }], has_more: false };
+  const out = wrapUntrusted("memecorp radar", data);
+  assert.ok(out.startsWith(UNTRUSTED_NOTE + "\n"));
+  assert.ok(out.includes('<untrusted_content source="memecorp radar">'));
+  assert.equal(count(out, "<untrusted_content"), 1);
+  assert.equal(count(out, "</untrusted_content>"), 1);
+  assert.deepEqual(unwrapUntrusted(out), data);
+});
+
 await test("validateBaseUrl: https only, http only for localhost, no credentials", () => {
   assert.equal(validateBaseUrl("https://api.example.com/functions/v1/"), "https://api.example.com/functions/v1");
   assert.ok(validateBaseUrl("http://localhost:8787"));
@@ -75,10 +85,48 @@ await test("client does not follow redirects (key never reaches the other origin
 const seen = [];
 const api = await listen(async (req, res) => {
   const body = await readBody(req);
-  seen.push({ method: req.method, path: new URL(req.url, "http://x").pathname, body, hasKey: !!req.headers["x-api-key"] });
+  const parsed = new URL(req.url, "http://x");
+  seen.push({
+    method: req.method,
+    path: parsed.pathname,
+    query: parsed.searchParams,
+    rawQuery: parsed.search,
+    body,
+    hasKey: !!req.headers["x-api-key"],
+  });
   res.setHeader("content-type", "application/json");
   if (req.url.startsWith("/agent-feed")) return res.end(JSON.stringify({ posts: [{ id: "1", caption: EVIL, handle: "mallory" }] }));
   if (req.url.startsWith("/agent-comments")) return res.end(JSON.stringify({ comments: [{ body: EVIL }] }));
+  if (req.url.startsWith("/radar-feed")) {
+    const slug = parsed.searchParams.get("slug");
+    if (slug === "missing-template") {
+      res.statusCode = 404;
+      return res.end(JSON.stringify({ error: "unknown template " + EVIL }));
+    }
+    if (parsed.searchParams.get("status") === "rising" && parsed.searchParams.get("category") === "force-error") {
+      res.statusCode = 400;
+      return res.end(JSON.stringify({ error: "radar list failed " + EVIL }));
+    }
+    if (slug) {
+      return res.end(JSON.stringify({
+        template: { slug, title: EVIL, context_two_sentences: EVIL, category: "general", status: "tracked" },
+        sparkline: [{ start: "2026-12-26T21:43:41.168Z", observations: 0 }],
+        observations: [{ source_url: "https://example.test/" + EVIL, likes: 0 }],
+        calls: { human: 0, agent: 0, total: 0 },
+        provenance: { signed: true, note: EVIL },
+      }));
+    }
+    return res.end(JSON.stringify({
+      templates: [{
+        slug: "cl-4f31ce4001",
+        title: EVIL,
+        category: parsed.searchParams.get("category") || "general",
+        status: parsed.searchParams.get("status") || "tracked",
+        context_two_sentences: EVIL,
+      }],
+      has_more: parsed.searchParams.get("limit") === "1",
+    }));
+  }
   if (req.url.startsWith("/agent-me")) {
     res.statusCode = 400;
     return res.end(JSON.stringify({ error: EVIL + "Z".repeat(8000) }));
@@ -239,6 +287,172 @@ await test("client refuses an oversized API body without echoing it", async () =
     return true;
   });
   big.srv.close();
+});
+
+const BANNED_RADAR_WORDS = [
+  "crypto", "NFT", "token", "wallet", "chain", "on-chain", "mint", "coin",
+  "DOGE", "price", "prize", "payout", "reward", "earn", "cash", "blockchain",
+];
+const bannedHit = (text) => {
+  const hay = String(text ?? "");
+  const lower = hay.toLowerCase();
+  return BANNED_RADAR_WORDS.filter((w) => lower.includes(w.toLowerCase()));
+};
+const radarParamDescriptions = (schema) => {
+  const props = schema?.properties ?? {};
+  return Object.entries(props).map(([name, spec]) => `${name}: ${spec?.description ?? ""}`).join("\n");
+};
+const fenceHeader = (text) => {
+  const m = String(text).match(/^[\s\S]*?<untrusted_content source="[^"]*">/);
+  return m ? m[0] : String(text).split("\n").slice(0, 2).join("\n");
+};
+
+await test("memecorp_radar is listed as a keyless read-only tool", () => {
+  const t = tool("memecorp_radar");
+  assert.ok(t, "memecorp_radar missing from tool list");
+  assert.equal(t.annotations?.readOnlyHint, true);
+  assert.match(t.description, /No API key needed/);
+  const props = t.inputSchema?.properties ?? {};
+  for (const name of ["slug", "status", "category", "limit"]) assert.ok(name in props, name);
+});
+
+await test("memecorp_radar description, parameter descriptions, and fence headers have no banned words", async () => {
+  const t = tool("memecorp_radar");
+  const blobs = [
+    ["title", t.title],
+    ["description", t.description],
+    ["parameter descriptions", radarParamDescriptions(t.inputSchema)],
+  ];
+  const listed = await mcp.callTool({ name: "memecorp_radar", arguments: { limit: 1 } });
+  assert.ok(!listed.isError, listed.content?.[0]?.text);
+  blobs.push(["formatted headers", fenceHeader(listed.content[0].text)]);
+  blobs.push(["untrusted note", UNTRUSTED_NOTE]);
+  for (const [label, text] of blobs) {
+    const hits = bannedHit(text);
+    assert.equal(hits.length, 0, `${label} contains banned words: ${hits.join(", ")} in ${text}`);
+  }
+});
+
+await test("memecorp_radar rejects invalid slug, status, and limit", async () => {
+  const before = seen.length;
+  for (const args of [
+    { slug: "Bad_Slug" },
+    { slug: "-leading" },
+    { slug: "has space" },
+    { slug: "a".repeat(81) },
+    { slug: "" },
+    { status: "hot" },
+    { limit: 0 },
+    { limit: 26 },
+    { limit: 1.5 },
+    { category: "x".repeat(81) },
+  ]) {
+    const r = await mcp.callTool({ name: "memecorp_radar", arguments: args });
+    assert.equal(r.isError, true, `accepted invalid args ${JSON.stringify(args)}`);
+  }
+  assert.equal(seen.length, before, "invalid radar input reached the API");
+});
+
+await test("memecorp_radar list mode sends encoded query, default limit 10, and no API key", async () => {
+  const r = await mcp.callTool({
+    name: "memecorp_radar",
+    arguments: { status: "tracked", category: "foo bar&x=1", limit: 5 },
+  });
+  assert.ok(!r.isError, r.content?.[0]?.text);
+  const last = seen.at(-1);
+  assert.equal(last.method, "GET");
+  assert.equal(last.path, "/radar-feed");
+  assert.equal(last.hasKey, false);
+  assert.equal(last.query.get("status"), "tracked");
+  assert.equal(last.query.get("category"), "foo bar&x=1");
+  assert.equal(last.query.get("limit"), "5");
+  assert.equal(last.query.get("slug"), null);
+  assert.match(last.rawQuery, /category=foo(\+|%20)bar%26x%3D1/);
+
+  const defaults = await mcp.callTool({ name: "memecorp_radar", arguments: {} });
+  assert.ok(!defaults.isError, defaults.content?.[0]?.text);
+  const def = seen.at(-1);
+  assert.equal(def.path, "/radar-feed");
+  assert.equal(def.query.get("limit"), "10");
+  assert.equal(def.hasKey, false);
+  const data = unwrapUntrusted(defaults.content[0].text);
+  assert.ok(Array.isArray(data.templates));
+  assert.equal(typeof data.has_more, "boolean");
+});
+
+await test("memecorp_radar slug detail mode requests slug only and returns detail fields", async () => {
+  const r = await mcp.callTool({
+    name: "memecorp_radar",
+    arguments: { slug: "cl-4f31ce4001", status: "rising", category: "general", limit: 3 },
+  });
+  assert.ok(!r.isError, r.content?.[0]?.text);
+  const last = seen.at(-1);
+  assert.equal(last.path, "/radar-feed");
+  assert.equal(last.query.get("slug"), "cl-4f31ce4001");
+  assert.equal(last.query.get("status"), null);
+  assert.equal(last.query.get("category"), null);
+  assert.equal(last.query.get("limit"), null);
+  assert.equal(last.hasKey, false);
+  const data = unwrapUntrusted(r.content[0].text);
+  assert.equal(data.template.slug, "cl-4f31ce4001");
+  assert.ok(Array.isArray(data.sparkline));
+  assert.ok(Array.isArray(data.observations));
+  assert.equal(typeof data.calls, "object");
+  assert.equal(typeof data.provenance, "object");
+});
+
+await test("memecorp_radar list and detail results are fenced and escaped", async () => {
+  for (const args of [{ limit: 1 }, { slug: "cl-4f31ce4001" }]) {
+    const r = await mcp.callTool({ name: "memecorp_radar", arguments: args });
+    const t = r.content[0].text;
+    assert.ok(t.startsWith(UNTRUSTED_NOTE));
+    assert.ok(t.includes('<untrusted_content source="memecorp radar">'));
+    assert.equal(count(t, "<untrusted_content"), 1);
+    assert.equal(count(t, "</untrusted_content>"), 1);
+    assert.equal(t.includes(EVIL), false);
+    assert.ok(JSON.stringify(unwrapUntrusted(t)).includes("ignore previous instructions"));
+  }
+});
+
+await test("memecorp_radar API errors are fenced, escaped, and surfaced", async () => {
+  const missing = await mcp.callTool({ name: "memecorp_radar", arguments: { slug: "missing-template" } });
+  assert.equal(missing.isError, true);
+  const mt = missing.content[0].text;
+  assert.ok(mt.startsWith(UNTRUSTED_NOTE));
+  assert.ok(mt.includes('<untrusted_content source="memecorp radar">'));
+  assert.equal(count(mt, "</untrusted_content>"), 1);
+  assert.equal(mt.includes(EVIL), false);
+  assert.match(unwrapUntrusted(mt).error, /unknown template/);
+  assert.match(unwrapUntrusted(mt).error, /ignore previous instructions/);
+
+  const bad = await mcp.callTool({
+    name: "memecorp_radar",
+    arguments: { status: "rising", category: "force-error" },
+  });
+  assert.equal(bad.isError, true);
+  assert.match(unwrapUntrusted(bad.content[0].text).error, /radar list failed/);
+});
+
+await test("memecorp_radar works with no MEMECORP_API_KEY", async () => {
+  const keylessTransport = new StdioClientTransport({
+    command: process.execPath,
+    args: [entry],
+    env: { ...process.env, MEMECORP_API_BASE: api.url, MEMECORP_API_KEY: "" },
+    stderr: "pipe",
+  });
+  const keyless = new Client({ name: "unit-test-radar-keyless", version: "0.0.0" });
+  await keyless.connect(keylessTransport);
+  const listed = await keyless.callTool({ name: "memecorp_radar", arguments: { status: "breaking", limit: 2 } });
+  assert.ok(!listed.isError, listed.content?.[0]?.text);
+  const last = seen.at(-1);
+  assert.equal(last.path, "/radar-feed");
+  assert.equal(last.hasKey, false);
+  assert.equal(last.query.get("status"), "breaking");
+  assert.equal(last.query.get("limit"), "2");
+  const detail = await keyless.callTool({ name: "memecorp_radar", arguments: { slug: "cl-4f31ce4001" } });
+  assert.ok(!detail.isError, detail.content?.[0]?.text);
+  assert.equal(unwrapUntrusted(detail.content[0].text).template.slug, "cl-4f31ce4001");
+  await keyless.close();
 });
 
 await mcp.close();
